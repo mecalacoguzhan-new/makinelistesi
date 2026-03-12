@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Il Makine Kartlari</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f4f1eb;
+    --card-bg: #ffffff;
+    --border: #e2ddd6;
+    --text: #1a1a1a;
+    --muted: #8a8480;
+    --accent: #c0392b;
+    --accent-light: #fdf1f0;
+    --tag-bg: #ede9e3;
+    --overlay: rgba(15,10,5,0.55);
+    --shadow: 0 2px 12px rgba(0,0,0,0.08);
+    --shadow-hover: 0 8px 32px rgba(0,0,0,0.14);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+  }
+
+  /* HEADER */
+  header {
+    padding: 28px 32px 20px;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+
+  .header-left h1 {
+    font-family: 'DM Mono', monospace;
+    font-size: 15px;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    color: var(--text);
+  }
+
+  .header-left p {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 3px;
+    font-family: 'DM Mono', monospace;
+  }
+
+  .search-wrap {
+    position: relative;
+    flex: 1;
+    max-width: 300px;
+  }
+
+  .search-wrap svg {
+    position: absolute;
+    left: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--muted);
+  }
+
+  #search {
+    width: 100%;
+    padding: 9px 12px 9px 36px;
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    color: var(--text);
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  #search:focus { border-color: var(--accent); }
+  #search::placeholder { color: var(--muted); }
+
+  /* GRID */
+  .grid-wrap {
+    padding: 28px 32px;
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 14px;
+  }
+
+  /* CARD */
+  .card {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    cursor: pointer;
+    transition: all 0.2s cubic-bezier(0.34, 1.2, 0.64, 1);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    background: var(--accent);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 0.25s ease;
+    border-radius: 12px 12px 0 0;
+  }
+
+  .card:hover {
+    border-color: #c8c3bb;
+    box-shadow: var(--shadow-hover);
+    transform: translateY(-2px);
+  }
+
+  .card:hover::before { transform: scaleX(1); }
+
+  .card-city {
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    color: var(--text);
+    margin-bottom: 14px;
+    text-transform: uppercase;
+  }
+
+  .card-count {
+    font-size: 36px;
+    font-weight: 600;
+    color: var(--accent);
+    line-height: 1;
+    margin-bottom: 4px;
+  }
+
+  .card-label {
+    font-size: 11px;
+    color: var(--muted);
+    font-family: 'DM Mono', monospace;
+  }
+
+  .card-arrow {
+    position: absolute;
+    bottom: 16px;
+    right: 16px;
+    width: 24px;
+    height: 24px;
+    background: var(--tag-bg);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.2s, transform 0.2s;
+  }
+
+  .card:hover .card-arrow {
+    background: var(--accent);
+    transform: rotate(45deg);
+  }
+
+  .card:hover .card-arrow svg { color: white; }
+
+  /* MODAL OVERLAY */
+  .overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: var(--overlay);
+    z-index: 1000;
+    backdrop-filter: blur(4px);
+    align-items: flex-end;
+    justify-content: center;
+  }
+
+  .overlay.open {
+    display: flex;
+    animation: fade-in 0.2s ease;
+  }
+
+  @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+
+  /* MODAL PANEL */
+  .modal {
+    background: white;
+    width: 100%;
+    max-width: 700px;
+    max-height: 85vh;
+    border-radius: 20px 20px 0 0;
+    display: flex;
+    flex-direction: column;
+    animation: slide-up 0.3s cubic-bezier(0.34, 1.2, 0.64, 1);
+    overflow: hidden;
+  }
+
+  @keyframes slide-up {
+    from { transform: translateY(60px); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+  }
+
+  .modal-handle {
+    width: 40px;
+    height: 4px;
+    background: var(--border);
+    border-radius: 2px;
+    margin: 12px auto 0;
+    flex-shrink: 0;
+  }
+
+  .modal-header {
+    padding: 16px 24px 14px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+  }
+
+  .modal-title {
+    font-family: 'DM Mono', monospace;
+    font-size: 16px;
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .modal-badge {
+    background: var(--accent);
+    color: white;
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    font-weight: 500;
+    padding: 4px 10px;
+    border-radius: 20px;
+  }
+
+  .modal-close {
+    width: 30px;
+    height: 30px;
+    border: 1px solid var(--border);
+    border-radius: 50%;
+    background: none;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--muted);
+    transition: all 0.2s;
+    margin-left: 12px;
+  }
+
+  .modal-close:hover { background: var(--tag-bg); color: var(--text); }
+
+  /* MODAL SEARCH */
+  .modal-search {
+    padding: 12px 24px;
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+
+  #modal-search {
+    width: 100%;
+    padding: 8px 12px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    color: var(--text);
+    outline: none;
+  }
+
+  #modal-search::placeholder { color: var(--muted); }
+
+  /* MACHINE LIST */
+  .machine-list {
+    flex: 1;
+    overflow-y: auto;
+    padding: 12px 24px 24px;
+  }
+
+  .machine-list::-webkit-scrollbar { width: 4px; }
+  .machine-list::-webkit-scrollbar-track { background: transparent; }
+  .machine-list::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  .machine-item {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 16px;
+    margin-bottom: 8px;
+    transition: border-color 0.15s, background 0.15s;
+  }
+
+  .machine-item:hover { border-color: #c8c3bb; background: var(--bg); }
+
+  .machine-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+  }
+
+  .machine-no {
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--accent);
+  }
+
+  .machine-model {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    background: var(--tag-bg);
+    padding: 3px 8px;
+    border-radius: 4px;
+    color: var(--muted);
+  }
+
+  .machine-musteri {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text);
+    margin-bottom: 6px;
+    line-height: 1.4;
+  }
+
+  .machine-meta {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .meta-item {
+    font-size: 11px;
+    font-family: 'DM Mono', monospace;
+    color: var(--muted);
+  }
+
+  .meta-item span {
+    color: var(--text);
+  }
+
+  .vin-text {
+    font-size: 10px;
+    font-family: 'DM Mono', monospace;
+    color: #bbb;
+    margin-top: 6px;
+    word-break: break-all;
+  }
+
+  .empty-state {
+    text-align: center;
+    padding: 40px 20px;
+    color: var(--muted);
+    font-size: 13px;
+    font-family: 'DM Mono', monospace;
+  }
+
+  .no-results {
+    text-align: center;
+    padding: 60px 20px;
+    color: var(--muted);
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    grid-column: 1/-1;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-left">
+    <h1>MAKINE ENVANTER</h1>
+    <p id="total-info">— il, — makine</p>
+  </div>
+  <div class="search-wrap">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
+    </svg>
+    <input type="text" id="search" placeholder="Il ara..." oninput="filterCards()">
+  </div>
+</header>
+
+<div class="grid-wrap">
+  <div class="grid" id="grid"></div>
+</div>
+
+<!-- MODAL -->
+<div class="overlay" id="overlay" onclick="closeModal(event)">
+  <div class="modal" id="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-header">
+      <div style="display:flex;align-items:center;gap:10px">
+        <div class="modal-title" id="modal-city">—</div>
+        <div class="modal-badge" id="modal-count">0 makine</div>
+      </div>
+      <button class="modal-close" onclick="closeModal(null)">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+          <path d="M18 6 6 18M6 6l12 12"/>
+        </svg>
+      </button>
+    </div>
+    <div class="modal-search">
+      <input type="text" id="modal-search" placeholder="Makine no, model veya musteri ara..." oninput="filterMachines()">
+    </div>
+    <div class="machine-list" id="machine-list"></div>
+  </div>
+</div>
+
+<script>
+const DATA = {"AFYON": [{"makine_no": "24M0084", "model": "TLB990PS SV", "vin": "MTREE4DCVRLVS6671", "musteri": "K2 ELEKTRIK", "teslim": "13.05.2025", "garanti_bitis": "13/05/2027"}], "ANKARA": [{"makine_no": "120035", "model": "6MCR RC", "vin": "MEC06MCRPD0120035", "musteri": "ARTUSA IC VE DIS TIC.INS.TUR.DOGA VE KIS SP.TEKS.MAK.SAN.LTD.STI.", "teslim": "31.12.2013", "garanti_bitis": "31/12/2015"}, {"makine_no": "120249", "model": "6MCR RC", "vin": "MEC06MCRJF0120249", "musteri": "AKAY INSAAT A.S.", "teslim": "31.12.2015", "garanti_bitis": "30/12/2017"}, {"makine_no": "120662", "model": "6MCR RC", "vin": "MEC06MCRPJ0120662", "musteri": "SEKA RESTORASYON MIM.MUH.INS.SAN.TIC.LTD.STI.", "teslim": "21.12.2023", "garanti_bitis": "20/12/2025"}, {"makine_no": "13013", "model": "6MCR RC", "vin": "13013", "musteri": "T.C. ANKARA BUYUKSEHIR BELEDIYESI", "teslim": "11.12.2013", "garanti_bitis": "11/12/2015"}, {"makine_no": "140126", "model": "10MCR", "vin": "MEC10MCREE0140126", "musteri": "T.C. ANKARA BUYUKSEHIR BELEDIYESI", "teslim": "26.03.2014", "garanti_bitis": "25/03/2016"}, {"makine_no": "140127", "model": "10MCR", "vin": "MEC10MCREE0140127", "musteri": "T.C. ANKARA BUYUKSEHIR BELEDIYESI", "teslim": "26.03.2014", "garanti_bitis": "25/03/2016"}, {"makine_no": "140130", "model": "10MCR", "vin": "MEC10MCRCE0140130", "musteri": "T.C. ANKARA BUYUKSEHIR BELEDIYESI", "teslim": "05.03.2014", "garanti_bitis": "04/03/2016"}, {"makine_no": "140134", "model": "10MCR", "vin": "MEC10MCRJE0140134", "musteri": "T.C. ANKARA BUYUKSEHIR BELEDIYESI", "teslim": "05.03.2014", "garanti_bitis": "04/03/2016"}, {"makine_no": "140135", "model": "10MCR", "vin": "MEC10MCRCE0140135", "musteri": "T.C. ANKARA BUYUKSEHIR BELEDIYESI", "teslim": "05.03.2014", "garanti_bitis": "04/03/2016"}, {"makine_no": "1DBA", "model": "AS900", "vin": "W09S9001DBA08795", "musteri": "T.C. ANKARA BUYUKSEHIR BELEDIYESI", "teslim": "11.12.2013", "garanti_bitis": "11/12/2015"}, {"makine_no": "23M0177", "model": "TLB890SM T3", "vin": "MTREB4DCCPGMM6390", "musteri": "FONS INSAAT SAN.VE TIC.A.S.", "teslim": "06.04.2023", "garanti_bitis": "05/04/2025"}, {"makine_no": "23M0184", "model": "TLB890SM T3", "vin": "MTREB4DCLPGMM6398", "musteri": "BUGRA INSAAT SAN.VE TIC.A.S.", "teslim": "06.04.2023", "garanti_bitis": "05/04/2025"}, {"makine_no": "23M0277", "model": "TLB990PS SV", "vin": "MTREE4DCTPLVS6496", "musteri": "SAL HAFRIYAT NAKLIYAT INS.SAN.VE TIC.LTD.STI.", "teslim": "09.08.2023", "garanti_bitis": "08/08/2025"}, {"makine_no": "23M0278", "model": "TLB990PS SV", "vin": "MTREE4DCPPLVS6497", "musteri": "SAL HAFRIYAT NAKLIYAT INS.SAN.VE TIC.LTD.STI.", "teslim": "09.08.2023", "garanti_bitis": "08/08/2025"}, {"makine_no": "23M0281", "model": "TLB870PS SV", "vin": "MTR0D4FCVRSTS6518", "musteri": "ELF BETON", "teslim": "06.06.2024", "garanti_bitis": "06/06/2026"}, {"makine_no": "23M0282", "model": "TLB870PS SV", "vin": "MTR0D4FCTRSTS6575", "musteri": "TERMOPET AKARYAKIT", "teslim": "02.08.2024", "garanti_bitis": "02/08/2026"}, {"makine_no": "23M0299", "model": "TLB870PS SV", "vin": "MTR0D4FCAPSTS6596", "musteri": "SALMANLAR HAFRIYAT", "teslim": "15.11.2024", "garanti_bitis": "15/11/2026"}, {"makine_no": "23M0300", "model": "TLB870PS SV", "vin": "MTR0D4FCVRSTS6602", "musteri": "ELF BETON", "teslim": "12.01.2025", "garanti_bitis": "12/01/2027"}, {"makine_no": "23M0324", "model": "TLB870PS SV", "vin": "MTR0D4FCLRSTS6635", "musteri": "TERMOPET AKARYAKIT", "teslim": "02.08.2024", "garanti_bitis": "02/08/2026"}, {"makine_no": "24M0042", "model": "TLB880SM SV", "vin": "MTR0B4FCJRGUM6695", "musteri": "CINAR HAFRIYAT", "teslim": "27.12.2024", "garanti_bitis": "27/12/2026"}, {"makine_no": "24M0078", "model": "TLB890PS SV", "vin": "MTRED4DCHRGVS6718", "musteri": "AYKAL GRUP", "teslim": "25.10.2024", "garanti_bitis": "25/10/2026"}, {"makine_no": "24M0081", "model": "TLB890PS SV", "vin": "MTRED4DCVRGVS6732", "musteri": "AYKAL GRUP", "teslim": "25.10.2024", "garanti_bitis": "25/10/2026"}, {"makine_no": "24M0082", "model": "TLB890PS SV", "vin": "MTRED4DCJRGVS6727", "musteri": "AYKAL GRUP", "teslim": "19.11.2024", "garanti_bitis": "19/11/2026"}, {"makine_no": "24M0131", "model": "TLB890PS SV", "vin": "MTRED4DCJRGVS6761", "musteri": "IBRAHIM DEDEKARGINOGLU", "teslim": "27.01.2025", "garanti_bitis": "27/01/2027"}, {"makine_no": "24M0135", "model": "TLB890PS SV", "vin": "MTRED4DCKSGVS6764", "musteri": "VEYSEL YAR HAFRIYAT", "teslim": "06.05.2025", "garanti_bitis": "06/05/2027"}, {"makine_no": "24M0136", "model": "TLB890PS SV", "vin": "MTRED4DCJSGVS6765", "musteri": "BATU GRUP ORMAN URUNLERI", "teslim": "10.06.2025", "garanti_bitis": "10/06/2027"}, {"makine_no": "24M0141", "model": "TLB890PS SV", "vin": "MTRED4DCASGVS6771", "musteri": "CENDEK HAFRIYAT", "teslim": "06.08.2025", "garanti_bitis": "06/08/2027"}, {"makine_no": "24M0143", "model": "TLB890PS SV", "vin": "MTRED4DCLSGVS6772", "musteri": "TUNCAY KALE", "teslim": "30.06.2025", "garanti_bitis": "30/06/2027"}, {"makine_no": "25M0004", "model": "TLB890PS SV", "vin": "MTRED4DCPSGVS6777", "musteri": "ALI DOGAN", "teslim": "18.08.2025", "garanti_bitis": "18/08/2027"}, {"makine_no": "25M0007", "model": "TLB890PS SV", "vin": "MTRED4DCJSGVS6779", "musteri": "TAHSIN KARAKOC", "teslim": "26.11.2025", "garanti_bitis": "26/11/2027"}, {"makine_no": "25M0010", "model": "TLB890PS SV", "vin": "MTRED4DCJSGVS6782", "musteri": "CUBUK BELEDIYESI", "teslim": "15.08.2025", "garanti_bitis": "15/08/2027"}, {"makine_no": "25M0011", "model": "TLB890PS SV", "vin": "MTRED4DCCSGVS6783", "musteri": "CUBUK BELEDIYESI", "teslim": "25.08.2025", "garanti_bitis": "25/08/2027"}, {"makine_no": "2EBA", "model": "AS700", "vin": "W09S70002EBA08802", "musteri": "T.C. ANKARA BUYUKSEHIR BELEDIYESI", "teslim": "05.03.2014", "garanti_bitis": "04/03/2016"}, {"makine_no": "3EBA", "model": "AS700", "vin": "W09S70003EBA08802", "musteri": "T.C. ANKARA BUYUKSEHIR BELEDIYESI", "teslim": "05.03.2014", "garanti_bitis": "04/03/2016"}, {"makine_no": "42518", "model": "12MXT", "vin": "MEC12MTXJD0042518", "musteri": "T.C. ANKARA BUYUKSEHIR BELEDIYESI", "teslim": "11.12.2013", "garanti_bitis": "11/12/2015"}, {"makine_no": "42556", "model": "12MXT", "vin": "MEC12MTXLD0042556", "musteri": "T.C. ANKARA BUYUKSEHIR BELEDIYESI", "teslim": "11.12.2013", "garanti_bitis": "11/12/2015"}, {"makine_no": "42710", "model": "12MXT", "vin": "MEC12MTXEE0042710", "musteri": "T.C. ANKARA BUYUKSEHIR BELEDIYESI", "teslim": "20.03.2014", "garanti_bitis": "19/03/2016"}, {"makine_no": "42711", "model": "12MXT", "vin": "MEC12MTXEE0042711", "musteri": "T.C. ANKARA BUYUKSEHIR BELEDIYESI", "teslim": "20.03.2014", "garanti_bitis": "19/03/2016"}, {"makine_no": "42712", "model": "12MXT", "vin": "MEC12MTXEE0042712", "musteri": "T.C. ANKARA BUYUKSEHIR BELEDIYESI", "teslim": "20.03.2014", "garanti_bitis": "19/03/2016"}, {"makine_no": "57DBA", "model": "AS900", "vin": "W09S90057DBA08795", "musteri": "T.C. ANKARA BUYUKSEHIR BELEDIYESI", "teslim": "11.12.2013", "garanti_bitis": "11/12/2015"}, {"makine_no": "58DBA", "model": "AS900", "vin": "W09S90058DBA08795", "musteri": "T.C. ANKARA BUYUKSEHIR BELEDIYESI", "teslim": "28.06.2013", "garanti_bitis": "28/06/2015"}], "ANTALYA": [{"makine_no": "130696", "model": "8MCR", "vin": "MEC08MCRHD0130696", "musteri": "ILBA MIM.INS.TUR.NAK.TIC.SAN.LTD.STI.", "teslim": "31.12.2013", "garanti_bitis": "31/12/2015"}, {"makine_no": "130697", "model": "8MCR", "vin": "MEC08MCRED0130697", "musteri": "ILBA MIM.INS.TUR.NAK.TIC.SAN.LTD.STI.", "teslim": "31.12.2013", "garanti_bitis": "31/12/2015"}, {"makine_no": "130782", "model": "8MCR", "vin": "MEC08MCRHE0130782", "musteri": "AYRIL ELEKTRIK MUH. MUS. DAN. TIC. LTD. STI.", "teslim": "31.12.2014", "garanti_bitis": "30/12/2016"}, {"makine_no": "23M0149", "model": "TLB890SS T3", "vin": "MTREB4DCKPGMS6337", "musteri": "GOKHAN ERBIL - ERBIL HAFRIYAT", "teslim": "24.01.2023", "garanti_bitis": "23/01/2025"}, {"makine_no": "24M0073", "model": "TLB890PS SV", "vin": "MTRED4DCTRGVS6657", "musteri": "SBF ELEKTRIK INS. TIC. VE LTD.STI.", "teslim": "01.08.2024", "garanti_bitis": "01/08/2026"}, {"makine_no": "24M0138", "model": "TLB890PS SV", "vin": "MTRED4DCERGVS6767", "musteri": "MELTEM MADENCILIK", "teslim": "22.01.2025", "garanti_bitis": "22/01/2027"}], "AYDIN": [{"makine_no": "22M0153", "model": "TLB830SS T3", "vin": "MTRJB4AC0NTKS6070", "musteri": "BILGE KAAN OLMEZ", "teslim": "28.11.2024", "garanti_bitis": "28/11/2026"}, {"makine_no": "23M0148", "model": "TLB890SS T3", "vin": "MTREB4DCPPGMS6336", "musteri": "NESE YILMAZ", "teslim": "19.01.2023", "garanti_bitis": "18/01/2025"}, {"makine_no": "23M0163", "model": "TLB890SS T3", "vin": "MTREB4DCPPGMS6367", "musteri": "SERKAN TASDEMIR - SERTAS HAFRIYAT", "teslim": "16.03.2023", "garanti_bitis": "15/03/2025"}, {"makine_no": "23M0166", "model": "TLB890SS T3", "vin": "MTREB4DCJPGMS6372", "musteri": "GUVEN ULUDAG - ULUDAG YAPI MARKET", "teslim": "29.03.2023", "garanti_bitis": "28/03/2025"}, {"makine_no": "23M0168", "model": "TLB890SS T3", "vin": "MTREB4DCHPGMS6377", "musteri": "IRFAN SEVER", "teslim": "24.03.2023", "garanti_bitis": "23/03/2025"}, {"makine_no": "23M0175", "model": "TLB890SS T3", "vin": "MTREB4DCVPGMS6388", "musteri": "VOLKAN DEMIRDAG", "teslim": "04.04.2023", "garanti_bitis": "03/04/2025"}, {"makine_no": "23M0306", "model": "TLB890PS SV", "vin": "MTRED4DCPPGVS6429", "musteri": "UFER ITHALAT IHRACAT PAZ.OTO.SAN.VE TIC.LTD.STI.", "teslim": "10.06.2023", "garanti_bitis": "09/06/2025"}, {"makine_no": "24M0100", "model": "TLB890PS SV", "vin": "MTRED4DCLRGVS6684", "musteri": "ATAS GRUP", "teslim": "03.10.2024", "garanti_bitis": "03/10/2026"}], "BALIKESIR": [{"makine_no": "120079", "model": "6MCR RC", "vin": "MEC06MCRCE0120079", "musteri": "LINEAR INS. NKL. TURZ. MIMARLIK MUH. TARIM VE ORM. URUNLERI ITH.IHR.LTD.STI.", "teslim": "09.09.2014", "garanti_bitis": "08/09/2016"}, {"makine_no": "120259", "model": "6MCR RC", "vin": "MEC06MCRCF0120259", "musteri": "LINEAR INS. NKL. TURZ. MIMARLIK MUH. TARIM VE ORM. URUNLERI ITH.IHR.LTD.STI.", "teslim": "31.12.2015", "garanti_bitis": "30/12/2017"}, {"makine_no": "120267", "model": "6MCR RC", "vin": "MEC06MCRCF0120267", "musteri": "LINEAR INS. NKL. TURZ. MIMARLIK MUH. TARIM VE ORM. URUNLERI ITH.IHR.LTD.STI.", "teslim": "31.12.2015", "garanti_bitis": "30/12/2017"}, {"makine_no": "152131", "model": "6MCR RC", "vin": "MEC06MCRJL0152131", "musteri": "YUSUF SARI", "teslim": "23.11.2021", "garanti_bitis": "23/11/2023"}, {"makine_no": "152794", "model": "6MCR RC", "vin": "MEC06MCRPP0152794", "musteri": "T.C. BALIKESIR BUYUKSEHIR BELEDIYESI", "teslim": "02.03.2023", "garanti_bitis": "01/03/2025"}, {"makine_no": "22M0426", "model": "TLB890PS T3", "vin": "MTRED4DCCPGMS6358", "musteri": "SEBAHATTIN GIDER - OZGIDER HAFRIYAT", "teslim": "13.02.2023", "garanti_bitis": "12/02/2025"}, {"makine_no": "23M0171", "model": "TLB890SS T3", "vin": "MTREB4DCCPGMS6382", "musteri": "ILYAS AKBIYIK - ALP IS MAKINALARI", "teslim": "06.04.2023", "garanti_bitis": "05/04/2025"}, {"makine_no": "23M0172", "model": "TLB890SS T3", "vin": "MTREB4DCKPGMS6385", "musteri": "ERSIN DEMIRDAG", "teslim": "06.04.2023", "garanti_bitis": "05/04/2025"}, {"makine_no": "23M0174", "model": "TLB890SS T3", "vin": "MTREB4DCCPGMS6387", "musteri": "HUSEYIN ISLER", "teslim": "29.03.2023", "garanti_bitis": "28/03/2025"}, {"makine_no": "23M0182", "model": "TLB890SM T3", "vin": "MTREB4DCCPGMM6395", "musteri": "IMTEK BETON BORU SAN.VE TIC.LTD.STI.", "teslim": "26.04.2023", "garanti_bitis": "25/04/2025"}, {"makine_no": "23M0183", "model": "TLB890SM T3", "vin": "MTREB4DCVPGMM6396", "musteri": "IMTEK BETON BORU SAN.VE TIC.LTD.STI.", "teslim": "26.04.2023", "garanti_bitis": "25/04/2025"}, {"makine_no": "23M0229", "model": "TLB890PS SV", "vin": "MTRED4DCVPGVS6422", "musteri": "KAAN HAFRIYAT", "teslim": "07.07.2023", "garanti_bitis": "06/07/2025"}, {"makine_no": "23M0235", "model": "TLB890PS SV", "vin": "MTRED4DCPPGVS6446", "musteri": "ELMAZ AKBIYIK", "teslim": "07.07.2023", "garanti_bitis": "06/07/2025"}, {"makine_no": "23M0236", "model": "TLB890PS SV", "vin": "MTRED4DCCPGVS6452", "musteri": "ERCAN CEVIK", "teslim": "15.08.2023", "garanti_bitis": "14/08/2025"}, {"makine_no": "23M0238", "model": "TLB890PS SV", "vin": "MTRED4DCHPGVS6473", "musteri": "ILKASLAN METAL INSAAT GIDA TURIZM SAN.IC VE DIS TIC.LTD.STI.", "teslim": "17.08.2023", "garanti_bitis": "16/08/2025"}, {"makine_no": "23M0256", "model": "TLB890PS SV", "vin": "MTRED4DCEPGVS6572", "musteri": "AYSEN SONMEZ - SONMEZ MEDIKAL-HAFRIYAT-NAKLIYE", "teslim": "02.02.2024", "garanti_bitis": "01/02/2026"}, {"makine_no": "23M0308", "model": "TLB890SS SV", "vin": "MTREB4DCKPGVS6504", "musteri": "ELMAZ AKBIYIK", "teslim": "11.09.2023", "garanti_bitis": "10/09/2025"}, {"makine_no": "24M0075", "model": "TLB890PS SV", "vin": "MTRED4DCKRGVS6659", "musteri": "KOCASEYIT HAFRIYAT", "teslim": "12.08.2024", "garanti_bitis": "12/08/2026"}, {"makine_no": "24M0107", "model": "TLB890PS T3", "vin": "MTRED4DCPRGVS6739", "musteri": "CEMAL CAKMAK - CAKMAK HAFRIYAT", "teslim": "09.12.2024", "garanti_bitis": "09/12/2026"}, {"makine_no": "25M0017", "model": "TLB890PS SV", "vin": "MTRED4DCTSGVS6793", "musteri": "SEBAHATTIN GIDER - OZGIDER HAFRIYAT", "teslim": "", "garanti_bitis": "30/12/1901"}], "BARTIN": [{"makine_no": "152233", "model": "6MCR RC", "vin": "MEC06MCRAM0152233", "musteri": "TURHAN GURYOL", "teslim": "06.04.2021", "garanti_bitis": "06/04/2023"}, {"makine_no": "23M0243", "model": "TLB870PS T3", "vin": "MTR0D4FCTPSTS6475", "musteri": "TURHAN GURYOL", "teslim": "24.04.2024", "garanti_bitis": "24/04/2026"}], "BURSA": [{"makine_no": "21M0112", "model": "TLB890PM T3", "vin": "MTRJD4DCEMGMM5952", "musteri": "ASZ TICARET COZUMLERI LTD.STI.", "teslim": "04.10.2022", "garanti_bitis": "03/10/2024"}, {"makine_no": "22M0316", "model": "TLB870PS T3", "vin": "MTR0D4FCKNSKS6196", "musteri": "ASZ TICARET COZUMLERI LTD.STI.", "teslim": "17.10.2022", "garanti_bitis": "16/10/2024"}, {"makine_no": "22M0394", "model": "TLB870PS T3", "vin": "MTR0D4FCLNSKS6271", "musteri": "ASZ TICARET COZUMLERI LTD.STI.", "teslim": "06.01.2023", "garanti_bitis": "05/01/2025"}, {"makine_no": "22M0418", "model": "TLB870PS T3", "vin": "MTR0D4FCANSKS6303", "musteri": "ASZ TICARET COZUMLERI LTD.STI.", "teslim": "19.12.2022", "garanti_bitis": "18/12/2024"}, {"makine_no": "22M0419", "model": "TLB870PS T3", "vin": "MTR0D4FCLNSKS6304", "musteri": "ASZ TICARET COZUMLERI LTD.STI.", "teslim": "21.12.2022", "garanti_bitis": "20/12/2024"}, {"makine_no": "23M0132", "model": "TLB990PS T3", "vin": "MTREE4DCTPLMS6351", "musteri": "MUSTAFA FIDAN", "teslim": "21.03.2023", "garanti_bitis": "20/03/2025"}, {"makine_no": "23M0147", "model": "TLB890SS T3", "vin": "MTREB4DCTPGMS6335", "musteri": "AYDEMIR ERSOY", "teslim": "23.01.2023", "garanti_bitis": "22/01/2025"}], "DENIZLI": [{"makine_no": "152075", "model": "6MCR RC", "vin": "MEC06MCRTL0152075", "musteri": "T.C. MERKEZEFENDI BELEDIYE BASKANLIGI", "teslim": "04.06.2020", "garanti_bitis": "04/06/2022"}, {"makine_no": "22M0382", "model": "TLB890PS T3", "vin": "MTRED4DCHNGMS6239", "musteri": "SARGIN HAFRIYAT HAZIR BETON MAD. NAKL. AKARYAKIT INS.TIC.ve SAN.LTD.STI.", "teslim": "26.10.2022", "garanti_bitis": "25/10/2024"}, {"makine_no": "22M0383", "model": "TLB890PS T3", "vin": "MTRED4DCLNGMS6241", "musteri": "ISMAIL BASKAYA", "teslim": "29.11.2022", "garanti_bitis": "28/11/2024"}, {"makine_no": "22M0384", "model": "TLB890PS T3", "vin": "MTRED4DCCNGMS6244", "musteri": "SARGIN HAFRIYAT HAZIR BETON MAD. NAKL. AKARYAKIT INS.TIC.ve SAN.LTD.STI.", "teslim": "17.11.2022", "garanti_bitis": "16/11/2024"}, {"makine_no": "22M0390", "model": "TLB890PS T3", "vin": "MTRED4DCHNGMS6256", "musteri": "OSMANLI HAFRIYAT - OSMAN UNAL", "teslim": "21.12.2022", "garanti_bitis": "20/12/2024"}, {"makine_no": "22M0395", "model": "TLB890PS T3", "vin": "MTRED4DCJNGMS6265", "musteri": "HAKAN AYDOGDU HAFRIYAT", "teslim": "28.12.2022", "garanti_bitis": "27/12/2024"}, {"makine_no": "22M0396", "model": "TLB890PS T3", "vin": "MTRED4DCCNGMS6266", "musteri": "EMRE KAPLAN", "teslim": "28.12.2022", "garanti_bitis": "27/12/2024"}, {"makine_no": "22M0398", "model": "TLB890PS T3", "vin": "MTRED4DCCNGMS6302", "musteri": "ISMAIL BASKAYA", "teslim": "28.12.2022", "garanti_bitis": "27/12/2024"}, {"makine_no": "23M0131", "model": "TLB990PS T3", "vin": "MTREE4DCPPLMS6349", "musteri": "HASDADAS HAFRIYAT INSAAT GIDA VE HAYV. SAN. TIC. LTD. STI.", "teslim": "16.03.2023", "garanti_bitis": "15/03/2025"}, {"makine_no": "23M0160", "model": "TLB890SS T3", "vin": "MTREB4DCEPGMS6364", "musteri": "YASIN AKIF YILDIRIM", "teslim": "24.02.2023", "garanti_bitis": "23/02/2025"}, {"makine_no": "23M0165", "model": "TLB890SS T3", "vin": "MTREB4DCKPGMS6371", "musteri": "RECEP CIRAK - PARS YIKIM HAFRIYAT", "teslim": "24.03.2023", "garanti_bitis": "23/03/2025"}, {"makine_no": "23M0169", "model": "TLB890SS T3", "vin": "MTREB4DCEPGMS6378", "musteri": "SALDIR INSAAT HAFRIYAT SAN.ve TIC.LTD.STI.", "teslim": "24.03.2023", "garanti_bitis": "23/03/2025"}, {"makine_no": "23M0181", "model": "TLB890SM T3", "vin": "MTREB4DCJPGMM6394", "musteri": "MCK GAYR. INS. MUH. SAN. VE TIC. LTD. STI.", "teslim": "26.04.2023", "garanti_bitis": "25/04/2025"}, {"makine_no": "23M0185", "model": "TLB890SM T3", "vin": "MTREB4DCHPGMM6399", "musteri": "MEHMET EMIR", "teslim": "17.05.2023", "garanti_bitis": "16/05/2025"}, {"makine_no": "23M0237", "model": "TLB890PS SV", "vin": "MTRED4DCLPGVS6472", "musteri": "ARAS HAFRIYAT", "teslim": "07.07.2023", "garanti_bitis": "06/07/2025"}, {"makine_no": "23M0253", "model": "TLB890PS SV", "vin": "MTRED4DCVPGVS6548", "musteri": "HIERA TRZ. INS. TRM. HAY. SAN. VE TIC. LTD. STI.", "teslim": "26.12.2023", "garanti_bitis": "25/12/2025"}, {"makine_no": "23M0254", "model": "TLB890PS SV", "vin": "MTRED4DCKPGVS6559", "musteri": "YASIN AKIF YILDIRIM", "teslim": "22.12.2023", "garanti_bitis": "21/12/2025"}, {"makine_no": "23M0316", "model": "TLB990PS SV", "vin": "MTREE4DCKRLVS6634", "musteri": "OSMANLI HAFRIYAT - OSMAN UNAL", "teslim": "20.05.2024", "garanti_bitis": "20/05/2026"}, {"makine_no": "23M0318", "model": "TLB890PS SV", "vin": "MTRED4DCKPGVS6481", "musteri": "HASDADAS HAFRIYAT INSAAT GIDA VE HAYV. SAN. TIC. LTD. STI.", "teslim": "09.08.2023", "garanti_bitis": "08/08/2025"}, {"makine_no": "24M0070", "model": "TLB890PS SV", "vin": "MTRED4DCHRGVS6654", "musteri": "OSMANLI HAFRIYAT - OSMAN UNAL", "teslim": "30.04.2024", "garanti_bitis": "30/04/2026"}, {"makine_no": "24M0071", "model": "TLB890PS SV", "vin": "MTRED4DCERGVS6655", "musteri": "SALDIR INSAAT HAFRIYAT SAN.ve TIC.LTD.STI.", "teslim": "31.05.2024", "garanti_bitis": "31/05/2026"}, {"makine_no": "24M0132", "model": "TLB990PS SV", "vin": "MTREE4DCCRLVS6757", "musteri": "ATS INSAAT", "teslim": "22.01.2025", "garanti_bitis": "22/01/2027"}, {"makine_no": "24M0142", "model": "TLB990PS SV", "vin": "MTREE4DCARLVS6770", "musteri": "HUSEM AYDOGDU", "teslim": "22.01.2025", "garanti_bitis": "22/01/2027"}, {"makine_no": "25M0006", "model": "TLB990PS SV", "vin": "MTREE4DCHSLVS6776", "musteri": "HAKAN AYDOGDU HAFRIYAT", "teslim": "10.04.2025", "garanti_bitis": "10/04/2027"}], "DUZCE": [{"makine_no": "24M0145", "model": "TLB990PS SV", "vin": "MTREE4DCVSLVS6773", "musteri": "BURAK HAFRIYAT", "teslim": "21.06.2025", "garanti_bitis": "21/06/2027"}, {"makine_no": "25M0057", "model": "TLB890PS SV", "vin": "MTRED4DCCSGVS6842", "musteri": "BURAK HAFRIYAT", "teslim": "28.10.2025", "garanti_bitis": "28/10/2027"}], "ELAZIG": [{"makine_no": "23M0233", "model": "TLB990PS SV", "vin": "MTREE4DCTPLVS6420", "musteri": "CIFTCIOGLU NAKL.INS.MAD.LTD.STI.", "teslim": "26.04.2023", "garanti_bitis": "25/04/2025"}], "ESKISEHIR": [{"makine_no": "152162", "model": "6MCR RC", "vin": "MEC06MCRJL0152162", "musteri": "T.C..ESKI GENEL MUDURLUGU", "teslim": "20.10.2020", "garanti_bitis": "20/10/2022"}, {"makine_no": "152523", "model": "6MCR RC", "vin": "MEC06MCRCN0152523", "musteri": "T.C. ESKISEHIR SULAMA BIRLIGI", "teslim": "05.04.2022", "garanti_bitis": "04/04/2024"}, {"makine_no": "152684", "model": "6MCR RC", "vin": "MEC06MCRVN0152684", "musteri": "T.C. ESKISEHIR SEYITGAZI BELEDIYE BASKANLIGI", "teslim": "14.11.2022", "garanti_bitis": "13/11/2024"}, {"makine_no": "152874", "model": "6MCR RC", "vin": "MEC06MCRTP0152874", "musteri": "RIDVAN MERT - BASAR HAFRIYAT", "teslim": "25.04.2024", "garanti_bitis": "25/04/2026"}, {"makine_no": "152882", "model": "6MCR RC", "vin": "MEC06MCRVP0152882", "musteri": "KARAKAYA HAFRIYAT LTD.STI.", "teslim": "24.06.2024", "garanti_bitis": "24/06/2026"}, {"makine_no": "152887", "model": "6MCR RC", "vin": "MEC06MCRCP0152887", "musteri": "KARAKAYA HAFRIYAT LTD.STI.", "teslim": "11.10.2023", "garanti_bitis": "10/10/2025"}, {"makine_no": "232729", "model": "9MWR", "vin": "MEC09MWRKP0232729", "musteri": "KARAKAYA HAFRIYAT LTD.STI.", "teslim": "11.10.2023", "garanti_bitis": "10/10/2025"}, {"makine_no": "24M0130", "model": "TLB890PS SV", "vin": "MTRED4DCJRGVS6758", "musteri": "GECEK SU", "teslim": "07.01.2025", "garanti_bitis": "07/01/2027"}, {"makine_no": "25M0015", "model": "TLB890PS SV", "vin": "MTRED4DCESGVS6788", "musteri": "RIDVAN MERT - BASAR HAFRIYAT", "teslim": "24.07.2025", "garanti_bitis": "24/07/2027"}], "HATAY": [{"makine_no": "120028", "model": "6MCR RC", "vin": "MEC06MCRHD0120028", "musteri": "AHMET DEMIR ITH.IHR.HAY.TAR.URN.TIC.HUB.BAK.", "teslim": "06.11.2014", "garanti_bitis": "05/11/2016"}, {"makine_no": "120055", "model": "6MCR RC", "vin": "MEC06MCRHD0120055", "musteri": "AHMET DEMIR ITH.IHR.HAY.TAR.URN.TIC.HUB.BAK.", "teslim": "28.08.2014", "garanti_bitis": "27/08/2016"}, {"makine_no": "120090", "model": "6MCR RC", "vin": "MEC06MCRCE0120090", "musteri": "AHMET DEMIR ITH.IHR.HAY.TAR.URN.TIC.HUB.BAK.", "teslim": "10.10.2014", "garanti_bitis": "09/10/2016"}, {"makine_no": "120098", "model": "6MCR RC", "vin": "MEC06MCRPE0120098", "musteri": "AHMET DEMIR ITH.IHR.HAY.TAR.URN.TIC.HUB.BAK.", "teslim": "10.10.2014", "garanti_bitis": "09/10/2016"}, {"makine_no": "130781", "model": "8MCR", "vin": "MEC08MCRHE0130781", "musteri": "AHMET DEMIR ITH.IHR.HAY.TAR.URN.TIC.HUB.BAK.", "teslim": "19.11.2014", "garanti_bitis": "18/11/2016"}, {"makine_no": "130785", "model": "8MCR", "vin": "MEC08MCRPE0130785", "musteri": "AHMET DEMIR ITH.IHR.HAY.TAR.URN.TIC.HUB.BAK.", "teslim": "10.10.2014", "garanti_bitis": "09/10/2016"}], "ISTANBUL": [{"makine_no": "130678", "model": "8MCR", "vin": "MEC08MCRLD0130678", "musteri": "YESTI INSAAT VE TIC.LTD.STI.", "teslim": "31.12.2013", "garanti_bitis": "31/12/2015"}, {"makine_no": "130993", "model": "8MCR", "vin": "MEC08MCRCE0130993", "musteri": "KUZEY ISTANBUL MODERN INSAAT SAN.VE TIC.A.S.", "teslim": "14.04.2015", "garanti_bitis": "13/04/2017"}, {"makine_no": "131004", "model": "8MCR", "vin": "MEC08MCRJF0131004", "musteri": "MURAT KORAY", "teslim": "31.12.2015", "garanti_bitis": "30/12/2017"}, {"makine_no": "152189", "model": "6MCR RC", "vin": "MEC06MCRKL0152189", "musteri": "OPSIYONEL INSAAT SAN.TIC.LTD.STI.", "teslim": "20.12.2020", "garanti_bitis": "20/12/2022"}, {"makine_no": "152276", "model": "6MCR RC", "vin": "MEC06MCRCM0152276", "musteri": "ZRS YAPI INS.TIC.A.S.", "teslim": "28.10.2021", "garanti_bitis": "28/10/2023"}, {"makine_no": "22M0195", "model": "TLB830SS T3", "vin": "MTRJB4AC0NTKS6069", "musteri": "MEKALIFT MAKINE DIS TIC.A.S.", "teslim": "04.05.2023", "garanti_bitis": "03/05/2025"}, {"makine_no": "22M0196", "model": "TLB830SS T3", "vin": "MTR0B4ACPNTKS6091", "musteri": "MEKALIFT MAKINE DIS TIC.A.S.", "teslim": "04.05.2023", "garanti_bitis": "03/05/2025"}, {"makine_no": "22M0197", "model": "TLB830SS T3", "vin": "MTR0B4ACKNTKS6092", "musteri": "MEKALIFT MAKINE DIS TIC.A.S.", "teslim": "18.05.2023", "garanti_bitis": "17/05/2025"}, {"makine_no": "22M0233", "model": "TLB830SS T3", "vin": "MTR0B4ACCNTKS6080", "musteri": "MEKALIFT MAKINE DIS TIC.A.S.", "teslim": "18.05.2023", "garanti_bitis": "17/05/2025"}, {"makine_no": "22M0388", "model": "TLB890PS T3", "vin": "MTRED4DCKNGMS6250", "musteri": "CINAR GRUP MEDIKAL SANAYI TICARET LIMITED SIRKETI", "teslim": "21.12.2022", "garanti_bitis": "20/12/2024"}, {"makine_no": "22M0393", "model": "TLB870PS T3", "vin": "MTR0D4FCHNSKS6269", "musteri": "BIRLIK GIRISIM MAKINE A.S.", "teslim": "02.12.2022", "garanti_bitis": "01/12/2024"}, {"makine_no": "22M0397", "model": "TLB890PS T3", "vin": "MTRED4DCLNGMS6272", "musteri": "CINAR GRUP MEDIKAL SANAYI TICARET LIMITED SIRKETI", "teslim": "21.12.2022", "garanti_bitis": "20/12/2024"}, {"makine_no": "22M0425", "model": "TLB890PS T3", "vin": "MTRED4DCTNGMS6326", "musteri": "BIRLIK GIRISIM MAKINE A.S.", "teslim": "28.12.2022", "garanti_bitis": "27/12/2024"}, {"makine_no": "23M0146", "model": "TLB890SS T3", "vin": "MTREB4DCCPGMS6334", "musteri": "MEKALIFT MAKINE DIS TIC.A.S.", "teslim": "24.01.2023", "garanti_bitis": "23/01/2025"}, {"makine_no": "23M0150", "model": "TLB890SS T3", "vin": "MTREB4DCJPGMS6338", "musteri": "TATAR GRUP YAPI MALZEMELERI VE INSAAT SANAYI A.S.", "teslim": "24.01.2023", "garanti_bitis": "23/01/2025"}, {"makine_no": "23M0153", "model": "TLB890SS T3", "vin": "MTREB4DCJPGMS6341", "musteri": "TATAR GRUP YAPI MALZEMELERI VE INSAAT SANAYI A.S.", "teslim": "24.01.2023", "garanti_bitis": "23/01/2025"}, {"makine_no": "23M0240", "model": "TLB870PS SV", "vin": "MTR0D4FCJPSTS6447", "musteri": "DGS Dis Tic. A.S.", "teslim": "16.06.2023", "garanti_bitis": "15/06/2025"}], "IZMIR": [{"makine_no": "120257", "model": "6MCR RC", "vin": "MEC06MCRHF0120257", "musteri": "MEHMET ALI BALCI", "teslim": "31.10.2023", "garanti_bitis": "30/10/2025"}, {"makine_no": "120268", "model": "6MCR RC", "vin": "MEC06MCRVF0120268", "musteri": "MECALAC ENDUSTRI VE IS MAK.SAN. VE TIC.A.S.", "teslim": "31.12.2015", "garanti_bitis": "30/12/2017"}, {"makine_no": "120583", "model": "6MCR RC", "vin": "MEC06MCRJJ0120583", "musteri": "AYTUL BOZDAG - LIDER HAFRIYAT", "teslim": "26.12.2023", "garanti_bitis": "25/12/2025"}, {"makine_no": "152072", "model": "6MCR RC", "vin": "MEC06MCRHL0152072", "musteri": "MECALAC ENDUSTRI VE IS MAK.SAN. VE TIC.A.S.", "teslim": "25.12.2019", "garanti_bitis": "24/12/2021"}, {"makine_no": "152132", "model": "6MCR RC", "vin": "MEC06MCRCL0152132", "musteri": "EVREN TICARET EVREN KIRLIOGLU", "teslim": "10.11.2020", "garanti_bitis": "10/11/2022"}, {"makine_no": "152204", "model": "6MCR RC", "vin": "MEC06MCRHM0152204", "musteri": "MECALAC ENDUSTRI VE IS MAK.SAN. VE TIC.A.S.", "teslim": "06.04.2021", "garanti_bitis": "06/04/2023"}, {"makine_no": "152770", "model": "6MCR RC", "vin": "MEC06MCRVP0152770", "musteri": "T.C. KARABURUN BELEDIYE BASKANLIGI", "teslim": "13.02.2023", "garanti_bitis": "12/02/2025"}, {"makine_no": "152873", "model": "6MCR RC", "vin": "MEC06MCRCP0152873", "musteri": "MECALAC ENDUSTRI VE IS MAK.SAN. VE TIC.A.S.", "teslim": "20.09.2023", "garanti_bitis": "19/09/2025"}, {"makine_no": "153134", "model": "6MCR RC", "vin": "MEC06MCRHR0153134", "musteri": "EVREN TICARET EVREN KIRLIOGLU", "teslim": "21.12.2024", "garanti_bitis": "21/12/2026"}, {"makine_no": "22M0198", "model": "TLB830SS T3", "vin": "MTR0B4ACPNTKS6124", "musteri": "BIRCAN KASAP", "teslim": "10.04.2024", "garanti_bitis": "10/04/2026"}, {"makine_no": "22M0364", "model": "TLB890PS T3", "vin": "MTRED4DCCNGMS6204", "musteri": "AYTUL BOZDAG - LIDER HAFRIYAT", "teslim": "22.09.2023", "garanti_bitis": "21/09/2025"}, {"makine_no": "22M0372", "model": "TLB890SS T3", "vin": "MTREB4DCKNGMS6223", "musteri": "RECEP SARI - SARI HAFRIYAT", "teslim": "23.02.2023", "garanti_bitis": "22/02/2025"}, {"makine_no": "22M0373", "model": "TLB890PS T3", "vin": "MTRED4DCANGMS6240", "musteri": "MITAT KARABULUT - TOLGA HAFRIYAT", "teslim": "22.11.2022", "garanti_bitis": "21/11/2024"}, {"makine_no": "22M0379", "model": "TLB890PS T3", "vin": "MTRED4DCENGMS6243", "musteri": "YUNUS EMRE EREL - EREL HAFRIYAT", "teslim": "13.12.2022", "garanti_bitis": "12/12/2024"}, {"makine_no": "22M0380", "model": "TLB890PS T3", "vin": "MTRED4DCANGMS6237", "musteri": "SULEYMAN KULCU - CAKICI HAFRIYAT", "teslim": "10.01.2024", "garanti_bitis": "09/01/2026"}, {"makine_no": "22M0381", "model": "TLB890PS T3", "vin": "MTRED4DCLNGMS6238", "musteri": "MECALAC ENDUSTRI VE IS MAK.SAN. VE TIC.A.S.", "teslim": "15.12.2022", "garanti_bitis": "14/12/2024"}, {"makine_no": "22M0389", "model": "TLB890PS T3", "vin": "MTRED4DCLNGMS6255", "musteri": "DOKUZER ELEKTRIK SISTEMLERI MUH.INS.ve INS MALZ.TUR.SAN.TIC.A.S.", "teslim": "22.11.2022", "garanti_bitis": "21/11/2024"}, {"makine_no": "22M0391", "model": "TLB890PS T3", "vin": "MTRED4DCPNGMS6263", "musteri": "KIBTAS MUHENDISLIK VE INSAAT SANAYI TICARET LIMITED SIRKETI", "teslim": "08.12.2022", "garanti_bitis": "07/12/2024"}, {"makine_no": "22M0423", "model": "TLB890PS T3", "vin": "MTRED4DCENGMS6324", "musteri": "SULEYMAN KULCU - CAKICI HAFRIYAT", "teslim": "28.12.2022", "garanti_bitis": "27/12/2024"}, {"makine_no": "23M0128", "model": "TLB890PS T3", "vin": "MTRED4DCVPGMS6370", "musteri": "SENOL AVCI - CAG-TAS YAPI", "teslim": "24.02.2023", "garanti_bitis": "23/02/2025"}, {"makine_no": "23M0130", "model": "TLB990PS T3", "vin": "MTREE4DCTPLMS6348", "musteri": "AFL INSAAT SAN.VE TIC.LTD.STI.", "teslim": "08.02.2023", "garanti_bitis": "07/02/2025"}, {"makine_no": "23M0136", "model": "TLB890SS T3", "vin": "MTREB4DCHPGMS6329", "musteri": "AYDOGDU ALTYAPI A.S.", "teslim": "03.01.2023", "garanti_bitis": "02/01/2025"}, {"makine_no": "23M0159", "model": "TLB890SS T3", "vin": "MTREB4DCHPGMS6363", "musteri": "IZMIR MEKANIK MAKINA SAN.TIC.LTD.STI.", "teslim": "21.02.2023", "garanti_bitis": "20/02/2025"}, {"makine_no": "23M0161", "model": "TLB890SS T3", "vin": "MTREB4DCCPGMS6365", "musteri": "ERKOC KIRMATAS SANAYI VE TICARET A.S.", "teslim": "03.03.2023", "garanti_bitis": "02/03/2025"}, {"makine_no": "23M0170", "model": "TLB890SS T3", "vin": "MTREB4DCEPGMS6381", "musteri": "BAKIR KARDESLE HAFRIYAT INS. TAAH. SAN.VE TIC.LTD.STI.", "teslim": "23.03.2023", "garanti_bitis": "22/03/2025"}, {"makine_no": "23M0179", "model": "TLB890SM T3", "vin": "MTREB4DCPPGMM6392", "musteri": "BAKIR KARDESLE HAFRIYAT INS. TAAH. SAN.VE TIC.LTD.STI.", "teslim": "10.04.2023", "garanti_bitis": "09/04/2025"}, {"makine_no": "23M0230", "model": "TLB890PS SV", "vin": "MTRED4DCAPGVS6423", "musteri": "ALIRIZAOGLU HAFRIYAT", "teslim": "01.06.2023", "garanti_bitis": "31/05/2025"}, {"makine_no": "23M0234", "model": "TLB890PS SV", "vin": "MTRED4DCTPGVS6445", "musteri": "HASANOGULLARI HAFRIYAT", "teslim": "07.07.2023", "garanti_bitis": "06/07/2025"}, {"makine_no": "23M0244", "model": "TLB870PS SV", "vin": "MTR0D4FCPPSTS6476", "musteri": "KARCI HAFRIYAT", "teslim": "10.07.2024", "garanti_bitis": "10/07/2026"}, {"makine_no": "23M0246", "model": "TLB890PS SV", "vin": "MTRED4DCAPGVS6499", "musteri": "AZIZ HAFRIYAT - YILMAZ KOLBURAN", "teslim": "18.08.2023", "garanti_bitis": "17/08/2025"}, {"makine_no": "23M0247", "model": "TLB890PS SV", "vin": "MTRED4DCKPGVS6500", "musteri": "SARIOGLU YAPI INSAAT MALZ. VE TURIZM SAN.TIC.LTD.STI.", "teslim": "16.08.2023", "garanti_bitis": "15/08/2025"}, {"makine_no": "23M0261", "model": "TLB890PS SV", "vin": "MTRED4DCEPGVS6555", "musteri": "OZAFACAN HAFRIYAT", "teslim": "28.11.2023", "garanti_bitis": "27/11/2025"}, {"makine_no": "23M0310", "model": "TLB890SS SV", "vin": "MTREB4DCCPGVS6506", "musteri": "LAZOGLU HAFRIYAT", "teslim": "28.09.2023", "garanti_bitis": "27/09/2025"}, {"makine_no": "23M0317", "model": "TLB890PS SV", "vin": "MTRED4DCCPGVS6483", "musteri": "UMUTYOL ASFALT INSAAT SANAYI VE TICARET A.S.", "teslim": "31.07.2023", "garanti_bitis": "30/07/2025"}, {"makine_no": "23M0398", "model": "TLB890PM SV", "vin": "MTRED4DCVPGVM6525", "musteri": "DENIZCILER DOKUMCULUK SANAYI VE TICARET A.S.", "teslim": "30.01.2024", "garanti_bitis": "29/01/2026"}, {"makine_no": "24M0124", "model": "TLB890PS SV", "vin": "MTRED4DCLRGVS6751", "musteri": "YUPANA INSAAT ANONIM SIRKETI", "teslim": "04.12.2024", "garanti_bitis": "04/12/2026"}, {"makine_no": "24M0137", "model": "TLB890PS SV", "vin": "MTRED4DCHRGVS6766", "musteri": "NARLIDERE BELEDIYESI", "teslim": "21.01.2025", "garanti_bitis": "21/01/2027"}, {"makine_no": "4376", "model": "TLB890PS T3", "vin": "4376", "musteri": "TUNCAY ERDOGAN", "teslim": "12.01.2023", "garanti_bitis": "11/01/2025"}], "IZMIT": [{"makine_no": "24M0108", "model": "TLB870PS SV", "vin": "MTR0D4FCVRSTS6728", "musteri": "METRO TEL INSAAT", "teslim": "28.10.2024", "garanti_bitis": "28/10/2026"}], "KAHRAMANMARAS": [{"makine_no": "24M0125", "model": "TLB890PS SV", "vin": "MTRED4DCHRGVS6752", "musteri": "Ulku Hafriyat", "teslim": "13.12.2024", "garanti_bitis": "13/12/2026"}, {"makine_no": "24M0144", "model": "TLB890PS SV", "vin": "MTRED4DCESGVS6774", "musteri": "CATALBAS HAFRIYAT", "teslim": "03.12.2025", "garanti_bitis": "03/12/2027"}], "KASTAMONU": [{"makine_no": "130784", "model": "8MCR", "vin": "MEC08MCRTE0130784", "musteri": "NAFIZ TOSYALIOGLU HAF.INS.TAAH.", "teslim": "16.05.2014", "garanti_bitis": "15/05/2016"}, {"makine_no": "23M0180", "model": "TLB890SM T3", "vin": "MTREB4DCKPGMM6393", "musteri": "ASMAR PET.URUN.MAD.INS.NAK.TURZ.SAN.VE TIC.LTD.STI.", "teslim": "08.05.2023", "garanti_bitis": "07/05/2025"}], "KEMALPASA": [{"makine_no": "23M0227", "model": "TLB890PS SV", "vin": "MTRED4DCJPGVS6479", "musteri": "SANCAKLI HAFRIYAT", "teslim": "26.07.2023", "garanti_bitis": "25/07/2025"}, {"makine_no": "23M0276", "model": "TLB870PS T3", "vin": "MTR0D4FCCRSTS6517", "musteri": "EROL GULEC", "teslim": "31.05.2024", "garanti_bitis": "31/05/2026"}], "KIRIKKALE": [{"makine_no": "23M0283", "model": "TLB870PS SV", "vin": "MTR0D4FCCRSTS6579", "musteri": "MUSTAFA CAN ZENGIN", "teslim": "22.08.2024", "garanti_bitis": "22/08/2026"}, {"makine_no": "23M0400", "model": "TLB880SM SV", "vin": "MTR0B4FCJRGUM6535", "musteri": "MEHMET ULUDAG", "teslim": "01.01.2025", "garanti_bitis": "01/01/2027"}], "KIRKLARELI-VIZE": [{"makine_no": "22M0224", "model": "TLB830SS T3", "vin": "MTR0B4ARTNTKS6031", "musteri": "KESER GERI DONUSUM", "teslim": "16.02.2024", "garanti_bitis": "15/02/2026"}], "KKTC": [{"makine_no": "22M0363", "model": "TLB870PS T3", "vin": "MTR0D4FCJNSKS6197", "musteri": "GURDAG MOTORLU ARACLAR LTD.", "teslim": "01.09.2022", "garanti_bitis": "31/08/2024"}, {"makine_no": "22M0371", "model": "TLB890PS T3", "vin": "MTRED4DCENGMS6209", "musteri": "GURDAG MOTORLU ARACLAR LTD.", "teslim": "01.09.2022", "garanti_bitis": "31/08/2024"}, {"makine_no": "22M0420", "model": "TLB870PS T3", "vin": "MTR0D4FCLNSKS6321", "musteri": "GURDAG MOTORLU ARACLAR LTD.", "teslim": "29.12.2022", "garanti_bitis": "28/12/2024"}, {"makine_no": "22M0421", "model": "TLB870PS T3", "vin": "MTR0D4FCHNSKS6322", "musteri": "GURDAG MOTORLU ARACLAR LTD.", "teslim": "29.12.2022", "garanti_bitis": "28/12/2024"}, {"makine_no": "23M0279", "model": "TLB870PS SV", "vin": "MTR0D4FCVPSTS6502", "musteri": "GURDAG MOTORLU ARACLAR LTD.", "teslim": "28.07.2023", "garanti_bitis": "27/07/2025"}, {"makine_no": "23M0280", "model": "TLB870PS SV", "vin": "MTR0D4FCAPSTS6503", "musteri": "GURDAG MOTORLU ARACLAR LTD.", "teslim": "28.07.2023", "garanti_bitis": "27/07/2025"}, {"makine_no": "24M0074", "model": "TLB890PS SV", "vin": "MTRED4DCPRGVS6658", "musteri": "GURDAG MOTORLU ARACLAR LTD.", "teslim": "10.06.2024", "garanti_bitis": "10/06/2026"}], "KOCAELI": [{"makine_no": "23M0152", "model": "TLB890SS T3", "vin": "MTREB4DCKPGMS6340", "musteri": "CAVIT GUNAY - GUNAYLAR HAFRIYAT", "teslim": "18.04.2023", "garanti_bitis": "17/04/2025"}, {"makine_no": "23M0167", "model": "TLB890SS T3", "vin": "MTREB4DCCPGMS6373", "musteri": "IHSAN TANRIVERDI", "teslim": "14.04.2023", "garanti_bitis": "13/04/2025"}, {"makine_no": "23M0176", "model": "TLB890SM T3", "vin": "MTREB4DCPPGMM6389", "musteri": "BULENT BEBEK", "teslim": "24.03.2023", "garanti_bitis": "23/03/2025"}, {"makine_no": "24M0127", "model": "TLB890PS SV", "vin": "MTRED4DCCRGVS6754", "musteri": "STARE YAPI", "teslim": "07.12.2024", "garanti_bitis": "07/12/2026"}, {"makine_no": "24M0139", "model": "TLB890PS SV", "vin": "MTRED4DCCRGVS6768", "musteri": "ASIRKAN KARDESLER YAPI INSAAT", "teslim": "14.05.2025", "garanti_bitis": "14/05/2027"}, {"makine_no": "25M0008", "model": "TLB890PS SV", "vin": "MTRED4DCPSGVS6780", "musteri": "FURKAN SOZER", "teslim": "22.07.2025", "garanti_bitis": "22/07/2027"}, {"makine_no": "8779", "model": "AF1050", "vin": "W09F10557DBA08779", "musteri": "BETEK BOYA VE KIMYA SANAYI A.S.", "teslim": "", "garanti_bitis": "30/12/1901"}], "KONYA": [{"makine_no": "25M0005", "model": "TLB890PS SV", "vin": "MTRED4DCKSGVS6778", "musteri": "YETKIN HAFRIYAT", "teslim": "15.08.2025", "garanti_bitis": "15/08/2027"}], "KUTAHYA": [{"makine_no": "22M0225", "model": "TLB830SS T3", "vin": "MTR0B4ARPNTKS6032", "musteri": "ISMAIL SOYGUR - DEKORTAS", "teslim": "31.08.2023", "garanti_bitis": "30/08/2025"}, {"makine_no": "22M0422", "model": "TLB890PS T3", "vin": "MTRED4DCHNGMS6323", "musteri": "ALERKA Insaat Taahhut Ticaret ve Sanayi Ltd.Sti", "teslim": "31.12.2022", "garanti_bitis": "30/12/2024"}, {"makine_no": "22M0424", "model": "TLB890PS T3", "vin": "MTRED4DCCNGMS6325", "musteri": "HUSEYIN KALAYCI - KLC HAFRIYAT", "teslim": "24.01.2023", "garanti_bitis": "23/01/2025"}, {"makine_no": "23M0259", "model": "TLB890PS SV", "vin": "MTRED4DCAPGVS6549", "musteri": "ELMAS HAFRIYAT", "teslim": "26.12.2023", "garanti_bitis": "25/12/2025"}], "MANISA": [{"makine_no": "23M0162", "model": "TLB890SS T3", "vin": "MTREB4DCTPGMS6366", "musteri": "ILKCAN", "teslim": "03.03.2023", "garanti_bitis": "02/03/2025"}, {"makine_no": "23M0164", "model": "TLB890SS T3", "vin": "MTREB4DCKPGMS6368", "musteri": "ARIK HAFRIYAT - YUSUF ARIK", "teslim": "16.03.2023", "garanti_bitis": "15/03/2025"}, {"makine_no": "23M0228", "model": "TLB890PS SV", "vin": "MTRED4DCCPGVS6421", "musteri": "OSMAN GENCER - GENCER HAFRIYAT", "teslim": "25.05.2023", "garanti_bitis": "24/05/2025"}, {"makine_no": "23M0248", "model": "TLB890PS SV", "vin": "MTRED4DCJPGVS6501", "musteri": "MURAT SAHIN", "teslim": "17.08.2023", "garanti_bitis": "16/08/2025"}, {"makine_no": "23M0255", "model": "TLB890PS SV", "vin": "MTRED4DCCPGVS6564", "musteri": "CANO YAG", "teslim": "26.12.2023", "garanti_bitis": "25/12/2025"}, {"makine_no": "23M0311", "model": "TLB890SS SV", "vin": "MTREB4DCJPGVS6522", "musteri": "LUTFU SAHIN", "teslim": "28.11.2023", "garanti_bitis": "27/11/2025"}], "MARDIN": [{"makine_no": "120231", "model": "6MCR RC", "vin": "MEC06MCRCF0120231", "musteri": "ETI BAKIR A.S. MAZIDAGI ISLETMESI", "teslim": "31.12.2015", "garanti_bitis": "30/12/2017"}, {"makine_no": "25M0025", "model": "TLB990PS SV", "vin": "MTREE4DCASLVS6791", "musteri": "AKKURT HAFRIYAT", "teslim": "26.05.2025", "garanti_bitis": "26/05/2027"}], "MERSIN": [{"makine_no": "23M0151", "model": "TLB890SS T3", "vin": "MTREB4DCCPGMS6339", "musteri": "ERDEMLI CETIN HAFRIYAT IS MAKINALARI MAD.INS.VE LOJ.HIZM.SAN.VE TIC.A.S.", "teslim": "24.02.2023", "garanti_bitis": "23/02/2025"}, {"makine_no": "23M0154", "model": "TLB890SS T3", "vin": "MTREB4DCLPGMS6345", "musteri": "ERDEMLI CETIN HAFRIYAT IS MAKINALARI MAD.INS.VE LOJ.HIZM.SAN.VE TIC.A.S.", "teslim": "24.02.2023", "garanti_bitis": "23/02/2025"}, {"makine_no": "23M0155", "model": "TLB890SS T3", "vin": "MTREB4DCHPGMS6346", "musteri": "ERDEMLI CETIN HAFRIYAT IS MAKINALARI MAD.INS.VE LOJ.HIZM.SAN.VE TIC.A.S.", "teslim": "24.02.2023", "garanti_bitis": "23/02/2025"}, {"makine_no": "23M0156", "model": "TLB890SS T3", "vin": "MTREB4DCEPGMS6347", "musteri": "ERDEMLI CETIN HAFRIYAT IS MAKINALARI MAD.INS.VE LOJ.HIZM.SAN.VE TIC.A.S.", "teslim": "24.02.2023", "garanti_bitis": "23/02/2025"}, {"makine_no": "23M0157", "model": "TLB890SS T3", "vin": "MTREB4DCEPGMS6350", "musteri": "ERDEMLI CETIN HAFRIYAT IS MAKINALARI MAD.INS.VE LOJ.HIZM.SAN.VE TIC.A.S.", "teslim": "24.02.2023", "garanti_bitis": "23/02/2025"}, {"makine_no": "23M0173", "model": "TLB890SS T3", "vin": "MTREB4DCJPGMS6386", "musteri": "RIZA GULDOGAN", "teslim": "07.04.2023", "garanti_bitis": "06/04/2025"}, {"makine_no": "23M0231", "model": "TLB890PS SV", "vin": "MTRED4DCTPGVS6428", "musteri": "EBRU TURKAY - ALI BERAT NAKLIYAT", "teslim": "09.06.2023", "garanti_bitis": "08/06/2025"}, {"makine_no": "24M0085", "model": "TLB990PS SV", "vin": "MTREE4DCERLVS6689", "musteri": "AZGUN INSAAT", "teslim": "06.12.2025", "garanti_bitis": "06/12/2027"}], "MUGLA": [{"makine_no": "152818", "model": "6MCR RC", "vin": "MEC06MCRAP0152818", "musteri": "T.C. MUGLA ORMAN FIDANLIK MUDURLUGU", "teslim": "18.04.2023", "garanti_bitis": "17/04/2025"}, {"makine_no": "23M0178", "model": "TLB890SM T3", "vin": "MTREB4DCTPGMM6391", "musteri": "MEHMET SOYDAN IS MAKINALARI", "teslim": "07.07.2023", "garanti_bitis": "06/07/2025"}, {"makine_no": "23M0309", "model": "TLB890SS SV", "vin": "MTREB4DCJPGVS6505", "musteri": "IRFAN KARAKAYA", "teslim": "04.10.2023", "garanti_bitis": "03/10/2025"}, {"makine_no": "23M0315", "model": "TLB990PS SV", "vin": "MTREE4DCHRLVS6626", "musteri": "SUNA OTOMOTIV", "teslim": "26.04.2024", "garanti_bitis": "26/04/2026"}, {"makine_no": "24M0140", "model": "TLB890PS SV", "vin": "MTRED4DCLSGVS6769", "musteri": "OZKOLAY ELEKTRIK", "teslim": "17.07.2025", "garanti_bitis": "17/07/2027"}], "NEVSEHIR": [{"makine_no": "152819", "model": "6MCR RC", "vin": "MEC06MCRLP0152819", "musteri": "BOLTAS MADENCILIK VE YAPI ELM.SAN.VE TIC.LTD.STI.", "teslim": "12.04.2023", "garanti_bitis": "11/04/2025"}], "ORDU": [{"makine_no": "23M0076", "model": "TLB880SM SV", "vin": "MTR0B4FCCPGUM6453", "musteri": "ERGEZ INSAAT GIDA DIS TICARET SAN.TIC.LTD.STI.", "teslim": "13.09.2023", "garanti_bitis": "12/09/2025"}, {"makine_no": "23M0077", "model": "TLB880SM SV", "vin": "MTR0B4FCHPGUM6457", "musteri": "ERGEZ INSAAT GIDA DIS TICARET SAN.TIC.LTD.STI.", "teslim": "13.09.2023", "garanti_bitis": "12/09/2025"}, {"makine_no": "23M0232", "model": "TLB890PS SV", "vin": "MTRED4DCEPGVS6443", "musteri": "ERGEZ INSAAT GIDA DIS TICARET SAN.TIC.LTD.STI.", "teslim": "25.07.2023", "garanti_bitis": "24/07/2025"}, {"makine_no": "23M0239", "model": "TLB890PS SV", "vin": "MTRED4DCEPGVS6474", "musteri": "ERGEZ INSAAT GIDA DIS TICARET SAN.TIC.LTD.STI.", "teslim": "14.03.2024", "garanti_bitis": "14/03/2026"}, {"makine_no": "23M0241", "model": "TLB870PS SV", "vin": "MTR0D4FCCPSTS6451", "musteri": "ERGEZ INSAAT GIDA DIS TICARET SAN.TIC.LTD.STI.", "teslim": "25.07.2023", "garanti_bitis": "24/07/2025"}, {"makine_no": "23M0242", "model": "TLB870PS SV", "vin": "MTR0D4FCVPSTS6449", "musteri": "ERGEZ INSAAT GIDA DIS TICARET SAN.TIC.LTD.STI.", "teslim": "25.07.2023", "garanti_bitis": "24/07/2025"}, {"makine_no": "23M0249", "model": "TLB890PS SV", "vin": "MTRED4DCJPGVS6529", "musteri": "ERGEZ INSAAT GIDA DIS TICARET SAN.TIC.LTD.STI.", "teslim": "13.09.2023", "garanti_bitis": "12/09/2025"}, {"makine_no": "23M0250", "model": "TLB890PS SV", "vin": "MTRED4DCTPGVS6543", "musteri": "ERGEZ INSAAT GIDA DIS TICARET SAN.TIC.LTD.STI.", "teslim": "12.10.2023", "garanti_bitis": "11/10/2025"}, {"makine_no": "23M0251", "model": "TLB890PS SV", "vin": "MTRED4DCPPGVS6544", "musteri": "ERGEZ INSAAT GIDA DIS TICARET SAN.TIC.LTD.STI.", "teslim": "12.10.2023", "garanti_bitis": "11/10/2025"}, {"makine_no": "23M0252", "model": "TLB890PS SV", "vin": "MTRED4DCKPGVS6545", "musteri": "ERGEZ INSAAT GIDA DIS TICARET SAN.TIC.LTD.STI.", "teslim": "12.10.2023", "garanti_bitis": "11/10/2025"}, {"makine_no": "23M0307", "model": "TLB890SS SV", "vin": "MTREB4DCAPGVS6430", "musteri": "ERGEZ INSAAT GIDA DIS TICARET SAN.TIC.LTD.STI.", "teslim": "13.09.2023", "garanti_bitis": "12/09/2025"}], "SAKARYA": [{"makine_no": "22M0399", "model": "TLB890PS T3", "vin": "MTRED4DCENGMS6310", "musteri": "ALI RIZA YAYLA YAYLALAR INSAAT", "teslim": "21.12.2022", "garanti_bitis": "20/12/2024"}, {"makine_no": "23M0263", "model": "TLB890PS SV", "vin": "MTRED4DCTPGVS6574", "musteri": "MERIC PEYZAJ", "teslim": "31.12.2023", "garanti_bitis": "30/12/2025"}, {"makine_no": "83096", "model": "15MWR", "vin": "MEC15MWREM0083096", "musteri": "ARIFIYE FIDANCILIK", "teslim": "09.04.2021", "garanti_bitis": "09/04/2023"}], "SAMSUN": [{"makine_no": "152878", "model": "6MCR RC", "vin": "MEC06MCRCP0152878", "musteri": "FBM MUTEAHHITLIK VE INS.TIC.LTD.STI.", "teslim": "03.01.2024", "garanti_bitis": "02/01/2026"}, {"makine_no": "23M0158", "model": "TLB890SS T3", "vin": "MTREB4DCLPGMS6362", "musteri": "MUSTAFA OZ - OZ MARKET", "teslim": "06.04.2023", "garanti_bitis": "05/04/2025"}], "SANLIURFA": [{"makine_no": "120269", "model": "6MCR RC", "vin": "MEC06MCRAF0120269", "musteri": "SEN TAHMIL TAHLIYE LTD. STI.", "teslim": "31.12.2015", "garanti_bitis": "30/12/2017"}, {"makine_no": "22M0387", "model": "TLB890PS T3", "vin": "MTRED4DCCNGMS6249", "musteri": "FERIDUN POLAT", "teslim": "08.12.2022", "garanti_bitis": "07/12/2024"}], "SIVAS": [{"makine_no": "153184", "model": "6MCR RC", "vin": "MEC06MCRAS0153184", "musteri": "LEVENT SAHIN - ASYA TEKNIK", "teslim": "02.03.2026", "garanti_bitis": "01/03/2029"}, {"makine_no": "153190", "model": "6MCR RC", "vin": "MEC06MCRES0153190", "musteri": "EMRE BULUT - FIEM GRUP", "teslim": "05.02.2026", "garanti_bitis": "05/02/2028"}, {"makine_no": "25M0009", "model": "TLB890PS SV", "vin": "MTRED4DCKSGVS6781", "musteri": "LEVENT SAHIN - ASYA TEKNIK", "teslim": "", "garanti_bitis": "30/12/1901"}], "USAK": [{"makine_no": "22M0427", "model": "TLB890PS T3", "vin": "MTRED4DCLPGMS6369", "musteri": "FATIH PUR - SADAK HAFRIYAT", "teslim": "24.02.2023", "garanti_bitis": "23/02/2025"}, {"makine_no": "23M0245", "model": "TLB890PS SV", "vin": "MTRED4DCVPGVS6498", "musteri": "CETINKAYA GROUP MIMARLIK MUH.HAF.SAN.ve TIC.LTD.STI.", "teslim": "17.08.2023", "garanti_bitis": "16/08/2025"}, {"makine_no": "23M0262", "model": "TLB890PS SV", "vin": "MTRED4DCPPGVS6561", "musteri": "FATIH PUR - SADAK HAFRIYAT", "teslim": "26.12.2023", "garanti_bitis": "25/12/2025"}], "YALOVA": [{"makine_no": "23M0323", "model": "TLB870PS SV", "vin": "MTR0D4FCJRSTS6631", "musteri": "IN-KAR INSAAT NAKLIYAT HAF.GIDA TUR.VE MAD.TIC.SAN.LTD.STI.", "teslim": "28.06.2024", "garanti_bitis": "28/06/2026"}]};
+
+let currentCity = null;
+let currentMachines = [];
+
+// INIT
+function init() {
+  const cities = Object.keys(DATA);
+  const total = Object.values(DATA).reduce((s, m) => s + m.length, 0);
+  document.getElementById('total-info').textContent = `${cities.length} il • ${total} makine`;
+  renderCards(cities);
+}
+
+function renderCards(cities) {
+  const grid = document.getElementById('grid');
+  if (!cities.length) {
+    grid.innerHTML = '<div class="no-results">Sonuc bulunamadi.</div>';
+    return;
+  }
+  grid.innerHTML = cities.map(city => {
+    const count = DATA[city].length;
+    return `
+      <div class="card" onclick="openModal('${city}')">
+        <div class="card-city">${city}</div>
+        <div class="card-count">${count}</div>
+        <div class="card-label">makine</div>
+        <div class="card-arrow">
+          <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <path d="M5 12h14M12 5l7 7-7 7"/>
+          </svg>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+function filterCards() {
+  const q = document.getElementById('search').value.toLowerCase();
+  const filtered = Object.keys(DATA).filter(c => c.toLowerCase().includes(q));
+  renderCards(filtered);
+}
+
+// MODAL
+function openModal(city) {
+  currentCity = city;
+  currentMachines = DATA[city];
+  document.getElementById('modal-city').textContent = city;
+  document.getElementById('modal-count').textContent = `${currentMachines.length} makine`;
+  document.getElementById('modal-search').value = '';
+  renderMachines(currentMachines);
+  document.getElementById('overlay').classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+
+function closeModal(e) {
+  if (e && e.target !== document.getElementById('overlay')) return;
+  document.getElementById('overlay').classList.remove('open');
+  document.body.style.overflow = '';
+}
+
+function filterMachines() {
+  const q = document.getElementById('modal-search').value.toLowerCase();
+  const filtered = currentMachines.filter(m =>
+    m.makine_no.toLowerCase().includes(q) ||
+    m.model.toLowerCase().includes(q) ||
+    m.musteri.toLowerCase().includes(q) ||
+    m.vin.toLowerCase().includes(q)
+  );
+  renderMachines(filtered);
+}
+
+function renderMachines(machines) {
+  const list = document.getElementById('machine-list');
+  if (!machines.length) {
+    list.innerHTML = '<div class="empty-state">Sonuc bulunamadi.</div>';
+    return;
+  }
+  list.innerHTML = machines.map(m => `
+    <div class="machine-item">
+      <div class="machine-top">
+        <div class="machine-no">${m.makine_no}</div>
+        <div class="machine-model">${m.model}</div>
+      </div>
+      <div class="machine-musteri">${m.musteri || '—'}</div>
+      <div class="machine-meta">
+        ${m.teslim ? `<div class="meta-item">Teslim: <span>${m.teslim}</span></div>` : ''}
+        ${m.garanti_bitis && !m.garanti_bitis.includes('1899') && !m.garanti_bitis.includes('1901') ? 
+          `<div class="meta-item">Garanti: <span>${m.garanti_bitis}</span></div>` : ''}
+      </div>
+      <div class="vin-text">VIN: ${m.vin || '—'}</div>
+    </div>
+  `).join('');
+}
+
+// ESC key
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') {
+    document.getElementById('overlay').classList.remove('open');
+    document.body.style.overflow = '';
+  }
+});
+
+init();
+</script>
+</body>
+</html>
